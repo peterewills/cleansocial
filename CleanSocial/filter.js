@@ -127,6 +127,32 @@
 
   // Facebook swaps its bottom navigation for an "Open app" banner. Hide the banner and
   // add a bar that presses the site's own (top) tabs. Reels is deliberately left out.
+  // [tab name, label, path, icon outline on a 24x24 grid]
+  const tabs = [
+    ['Home', 'Home', /^\/(home\.php)?$/, 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z'],
+    ['Friends', 'Friends', /^\/friends/, 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21c0-4 3-7 7-7s7 3 7 7ZM16 3.5a4 4 0 0 1 0 7M18 14.5c2.500 1 4 3.500 4 6.500'],
+    ['Messages', 'Messages', /^\/messages/, 'M12 3C7 3 3 6.700 3 11.500c0 2.500 1 4.500 3 6V21l3-1.700c1 .300 2 .400 3 .400 5 0 9-3.500 9-8.200S17 3 12 3ZM7.500 14l3-4 3 2 3-3'],
+    ['Notifications', 'Notifications', /^\/notifications/, 'M6 9a6 6 0 0 1 12 0c0 5 2 7 2 8H4c0-1 2-3 2-8ZM10 20a2 2 0 0 0 4 0'],
+    ['Marketplace', 'Marketplace', /^\/marketplace/, 'M4 4h16l1 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 12v8h14v-8M10 20v-5h4v5'],
+  ];
+  const barCSS = `
+    #cs-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483647; display: flex;
+      background: #fff; color: #65676b; border-top: 1px solid #ced0d4; }
+    #cs-bar button { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column;
+      align-items: center; gap: 2px; padding: 7px 0 5px; border: 0; background: none; color: inherit;
+      font: 500 10px/1.2 -apple-system; -webkit-tap-highlight-color: transparent; }
+    #cs-bar button[aria-current] { color: #0866ff; }
+    #cs-bar svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8;
+      stroke-linecap: round; stroke-linejoin: round; }
+    #cs-bar b { position: absolute; top: 3px; left: calc(50% + 4px); min-width: 16px; padding: 0 4px;
+      box-sizing: border-box; border-radius: 8px; background: #e41e3f; color: #fff;
+      font: 600 11px/16px -apple-system; }
+    #cs-bar b:empty { display: none; }
+    @media (prefers-color-scheme: dark) {
+      #cs-bar { background: #242526; color: #b0b3b8; border-color: #3e4042; }
+      #cs-bar button[aria-current] { color: #2d88ff; }
+    }`;
+
   let bar;
   const facebookBar = () => {
     for (const banner of document.querySelectorAll('.fixed-container.bottom')) {
@@ -136,21 +162,31 @@
     if (!bar) {
       bar = document.createElement('nav');
       bar.id = 'cs-bar';
-      bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;display:flex;' +
-        'background:Canvas;color:CanvasText;border-top:1px solid #8884;color-scheme:light dark';
-      for (const [name, icon, label] of [['Home', '🏠', 'Home'], ['Friends', '👥', 'Friends'],
-        ['Messages', '💬', 'Messages'], ['Notifications', '🔔', 'Alerts'], ['Marketplace', '🏪', 'Market']]) {
+      for (const [name, label, , outline] of tabs) {
         const button = document.createElement('button');
-        button.textContent = `${icon}\n${label}`;
-        button.style.cssText = 'flex:1;padding:6px 0;border:0;background:none;color:inherit;' +
-          'font:11px/1.6 -apple-system;white-space:pre';
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        const path = document.createElementNS(svg.namespaceURI, 'path');
+        path.setAttribute('d', outline);
+        svg.appendChild(path);
+        button.append(svg, label, document.createElement('b'));
         button.addEventListener('click', () => find(name)?.click());
         bar.appendChild(button);
       }
+      style.textContent += barCSS;
     }
+    // Only write on change: every DOM write here triggers another scan.
+    tabs.forEach(([name, , current], i) => {
+      const button = bar.children[i];
+      const count = find(name)?.getAttribute('aria-label').match(/([\d,]+)\+? new/)?.[1].replace(/,/g, '');
+      const badge = !count ? '' : count > 99 ? '99+' : count;
+      if (button.lastChild.textContent !== badge) button.lastChild.textContent = badge;
+      if (current.test(location.pathname)) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
     const show = !!find('Marketplace');
     if (show && !bar.isConnected) document.documentElement.appendChild(bar);
-    if (!show) bar.remove();
+    if (!show && bar.isConnected) bar.remove();
   };
 
   // Feeds recycle DOM nodes, so every scan both hides and un-hides.
