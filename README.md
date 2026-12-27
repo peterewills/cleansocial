@@ -1,0 +1,19 @@
+# CleanSocial
+
+A sideloaded iPhone app that shows the Facebook, Instagram and YouTube mobile sites
+without reels, Shorts or ads. Instagram also drops suggested and AI-labelled posts.
+
+## Install
+1. Install Xcode and add your Apple ID under Settings > Accounts.
+2. Open `CleanSocial.xcodeproj`. Under Signing & Capabilities, pick your Team and change
+   the Bundle Identifier to something unique.
+3. Plug in your iPhone, select it at the top and press Run. Turn on Developer Mode if asked.
+
+With a free Apple ID the app expires after 7 days; run it again to renew.
+
+## When something gets through
+The sites change often. The filtering lives in `CleanSocial/filter.js`.
+
+- Test: `swift test/run.swift` (from the project root)
+- Inspect the logged-in sites on a Mac: build `test/tune.swift` with `swiftc`, then run it
+  from the project root with a scratch directory as its argument (see the file header).

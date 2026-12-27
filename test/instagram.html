@@ -1,0 +1,17 @@
+<!doctype html><body>
+<article id="normal" data-expect="shown"><header><span>friend</span></header><p>Sponsored a charity run today</p></article>
+<article id="sponsored" data-expect="hidden"><header><span>brand</span><span>Sponsored</span></header></article>
+<article id="ad" data-expect="hidden"><header><span>brand</span><span>Ad</span></header></article>
+<a id="tab" data-expect="hidden" href="/reels/">Reels</a>
+<div id="data" data-expect="shown">data filter</div>
+<script>
+  const feed = JSON.parse(JSON.stringify({a: {xdt_api__v1__feed__timeline__connection: {edges: [
+    {node: {media: {product_type: 'feed'}}}, {node: {ad: {}}}, {node: {explore_story: {}}},
+    {node: {media: {product_type: 'clips'}}}, {node: {media: {product_type: 'carousel_container'}}},
+    {node: {media: {ai_label_info: {gen_ai_detection_method: 'SOMETHING_ELSE'}}}},
+    {node: {media: {carousel_media: [{ai_label_info: {}}]}}},
+    {node: {media: {user: {is_ai_user: true}}}},
+    {node: {media: {ai_label_info: {gen_ai_detection_method: 'CAMERA_CAPTURE'}}}}]}}}));
+  if (feed.a.xdt_api__v1__feed__timeline__connection.edges.length !== 3) document.getElementById('data').style.display = 'none';
+</script>
+</body>
