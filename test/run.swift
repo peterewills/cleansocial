@@ -31,7 +31,7 @@ for (host, file) in [("www.instagram.com", "instagram"), ("m.facebook.com", "fac
     pump(2)
     let wrong = eval(web, """
         [...document.querySelectorAll('[data-expect]')]
-          .filter(e => (getComputedStyle(e).display === 'none') !== (e.dataset.expect === 'hidden'))
+          .filter(e => (e.offsetHeight <= 1) !== (e.dataset.expect === 'hidden'))
           .map(e => e.id).join(',') + '|' + document.querySelectorAll('[data-expect]').length
         """)
     let ok = wrong.hasPrefix("|") && wrong != "|0"

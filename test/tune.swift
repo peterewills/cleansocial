@@ -4,6 +4,8 @@
 import WebKit
 
 let dir = URL(fileURLWithPath: CommandLine.arguments[1])
+// Pass --desktop to see the sites as Firefox on a Mac would.
+let desktop = CommandLine.arguments.contains("--desktop")
 let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 
@@ -28,7 +30,7 @@ let popups = Popups()
 
 var views: [String: WKWebView] = [:]
 var windows: [NSWindow] = []
-for (i, (name, home)) in [("facebook", "https://m.facebook.com/"), ("instagram", "https://www.instagram.com/"), ("youtube", "https://m.youtube.com/")].enumerated() {
+for (i, (name, home)) in [("facebook", desktop ? "https://www.facebook.com/" : "https://m.facebook.com/"), ("instagram", "https://www.instagram.com/"), ("youtube", desktop ? "https://www.youtube.com/" : "https://m.youtube.com/")].enumerated() {
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .default()
     let source = try! String(contentsOfFile: "CleanSocial/filter.js", encoding: .utf8)
@@ -39,17 +41,21 @@ for (i, (name, home)) in [("facebook", "https://m.facebook.com/"), ("instagram",
         config.userContentController.addUserScript(
             WKUserScript(source: probe, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
-    let web = WKWebView(frame: NSRect(x: 0, y: 0, width: 390, height: 800), configuration: config)
-    web.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1"
+    let web = WKWebView(frame: NSRect(x: 0, y: 0, width: desktop ? 1200 : 390, height: 800), configuration: config)
+    web.customUserAgent = desktop
+        ? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0"
+        : "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1"
     web.configuration.preferences.isElementFullscreenEnabled = true
     web.uiDelegate = popups
+    // Sites stop loading in covered windows, which would skew scroll tests.
+    web.setValue(false, forKey: "windowOcclusionDetectionEnabled")
     web.isInspectable = true
     let window = NSWindow(contentRect: web.frame, styleMask: [.titled, .closable, .miniaturizable],
                           backing: .buffered, defer: false)
     window.title = "Tuning: \(name)"
     window.contentView = web
     window.isReleasedWhenClosed = false
-    window.setFrameOrigin(NSPoint(x: 120 + i * 420, y: 100))
+    window.setFrameOrigin(NSPoint(x: 120 + i * (desktop ? 60 : 420), y: 100))
     window.makeKeyAndOrderFront(nil)
     web.load(URLRequest(url: URL(string: home)!))
     views[name] = web

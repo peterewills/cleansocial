@@ -17,3 +17,9 @@ The sites change often. The filtering lives in `CleanSocial/filter.js`.
 - Test: `swift test/run.swift` (from the project root)
 - Inspect the logged-in sites on a Mac: build `test/tune.swift` with `swiftc`, then run it
   from the project root with a scratch directory as its argument (see the file header).
+
+## Firefox (desktop)
+`CleanSocial/filter.js` is the only copy of the rules. Run `extension/build.sh`, then in Firefox open
+`about:debugging` > This Firefox > Load Temporary Add-on and pick `extension/manifest.json`.
+After editing the filter, run the script again and click Reload there. Temporary add-ons are
+removed when Firefox quits.

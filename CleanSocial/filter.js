@@ -1,4 +1,5 @@
-// Injected at document start. Hides short-form video and sponsored content.
+// Injected at document start, by the iPhone app and by the Firefox extension.
+// Hides short-form video and sponsored content.
 // These sites change their markup often: the selectors below are the part to tune.
 (() => {
   const host = window.__csHost || location.hostname; // __csHost: test hook
@@ -6,6 +7,9 @@
     : /(^|\.)instagram\.com$/.test(host) ? 'instagram'
     : /(^|\.)facebook\.com$/.test(host) ? 'facebook' : null;
   if (!site) return;
+
+  // www.facebook.com on a computer is a different page from the phone's.
+  const desktopFB = site === 'facebook' && host === 'www.facebook.com' && !/Mobile/.test(navigator.userAgent);
 
   const blocked = {
     youtube: /^\/shorts(\/|$)/,
@@ -54,6 +58,19 @@
     });
   }
 
+  // ---------- Instagram: home is the "Following" feed ----------
+  // The default feed can be nothing but ads and suggestions, which leaves it empty once filtered.
+  if (location.hostname === 'www.instagram.com') {
+    const FOLLOWING = '/?variant=following';
+    if (location.pathname === '/' && !location.search) location.replace(FOLLOWING);
+    document.addEventListener('click', (e) => {
+      if (e.target.closest?.('a[href]')?.getAttribute('href') !== '/') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      location.assign(FOLLOWING);
+    }, true);
+  }
+
   // ---------- Instagram: remove unwanted items from the feed data ----------
   // Instagram only keeps nearby posts loaded and reserves blank space for the rest, so
   // hiding posts after they are drawn breaks scrolling. Drop them before it sees them.
@@ -63,8 +80,9 @@
     const isAI = (media) => !!media && (!!media.user?.is_ai_user ||
       [media, ...(media.carousel_media || [])].some((m) =>
         m.ai_label_info && m.ai_label_info.gen_ai_detection_method !== 'CAMERA_CAPTURE'));
-    const wanted = ({ node }) => !isAI(node?.media) && !node?.ad && !node?.explore_story && !node?.suggested_users &&
-      node?.media?.product_type !== 'clips'; // clips = reels
+    // Videos from accounts you follow stay: Instagram types nearly every video as a reel.
+    // Unfollowed reels arrive as explore_story, and the Reels feed itself is blocked.
+    const wanted = ({ node }) => !isAI(node?.media) && !node?.ad && !node?.explore_story && !node?.suggested_users;
     const prune = (obj, depth) => {
       if (!obj || typeof obj !== 'object' || depth > 14) return;
       for (const key in obj) {
@@ -93,13 +111,26 @@
       ytm-item-section-renderer:has(> lazy-list > ad-slot-renderer),
       ad-slot-renderer, ytm-promoted-sparkles-web-renderer, ytm-promoted-video-renderer,
       ytm-companion-ad-renderer, ytm-statement-banner-renderer,
-      ytm-related-chip-cloud-renderer`, // All / Related / For you: covers like + share
+      ytm-related-chip-cloud-renderer, /* All / Related / For you: covers like + share */
+
+      /* desktop */
+      ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts],
+      ytd-rich-section-renderer:has(a[href^="/shorts"]), ytd-rich-item-renderer:has(a[href^="/shorts"]),
+      ytd-video-renderer:has(a[href^="/shorts"]), ytd-compact-video-renderer:has(a[href^="/shorts"]),
+      ytd-guide-entry-renderer:has(a[title="Shorts"]), ytd-mini-guide-entry-renderer:has(a[href^="/shorts"]),
+      ytd-rich-item-renderer:has(ytd-ad-slot-renderer), ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer,
+      ytd-promoted-sparkles-web-renderer, ytd-search-pyv-renderer, ytd-companion-slot-renderer,
+      ytd-action-companion-ad-renderer, ytd-banner-promo-renderer, #masthead-ad, #player-ads`,
     instagram: `a[href="/reels/"]`,
-    facebook: `a[href^="/reel"], [aria-label^="Reels"], [aria-label^="reels"]`,
+    facebook: `a[href^="/reel"], a[href^="https://www.facebook.com/reel"], [aria-label^="Reels"], [aria-label^="reels"],
+      [role="region"][aria-label="Stories"]`,
   }[site];
   const style = document.createElement('style');
   style.textContent = `${css} { display: none !important; }
-    [data-cs-hidden] { display: none !important; }`;
+    [data-cs-hidden] { ${site === 'facebook' && !desktopFB
+      // Facebook loads more when the last posts scroll into view, which display:none never does.
+      ? 'height: 1px !important; min-height: 0 !important; overflow: hidden !important; opacity: 0 !important; pointer-events: none !important;'
+      : 'display: none !important;'} }`;
 
   // ---------- Feed scanning (needs to read text) ----------
   // Private-use glyphs are Facebook's inline icons; strip them before matching.
@@ -118,10 +149,15 @@
       hide: (post) => hasLabel(post.querySelector('header') || post, /^(Sponsored|Ad)$/),
     },
     facebook: {
-      posts: '[data-tracking-duration-id], [role="article"], [data-pagelet^="FeedUnit"]',
+      // Desktop: one aria-posinset per feed post ([role=article] there also matches comments).
+      posts: desktopFB ? '[role="main"] [aria-posinset]'
+        : '[data-tracking-duration-id], [role="article"], [data-pagelet^="FeedUnit"]',
       hide: (post) =>
         hasLabel(post, /^(Ad|Sponsored|Reels|Reels and short videos)(\s*·.*)?$/) ||
-        !!post.querySelector('a[href*="/reel/"]'),
+        !!post.querySelector('a[href*="/reel/"], [aria-label^="View reel"]') ||
+        // Home feed only, so pages and groups you visit on purpose still show.
+        (/^\/(home\.php)?$/.test(location.pathname) &&
+          hasLabel(post, /^(Follow|Join|People you may know|Suggested for you|Suggested groups)$/i)),
     },
   }[site];
 
@@ -189,15 +225,46 @@
     if (!show && bar.isConnected) bar.remove();
   };
 
+  // The stories row at the top of the home feed: hide the whole feed row holding it.
+  const hideStories = () => {
+    const tile = document.querySelector('[data-type="vscroller"] [aria-label^="Create story"]');
+    let row = tile;
+    while (row && row.parentElement.dataset.type !== 'vscroller') row = row.parentElement;
+    if (row) setHidden(row, true);
+  };
+
+  // Facebook sizes its off-screen spacers from data-actual-height, so keep that in step.
+  const setHidden = (el, hide) => {
+    el.toggleAttribute('data-cs-hidden', hide);
+    if (site !== 'facebook' || !el.dataset.actualHeight) return;
+    if (hide && el.dataset.actualHeight !== '1') {
+      el.dataset.csHeight = el.dataset.actualHeight;
+      el.dataset.actualHeight = '1';
+    } else if (!hide && el.dataset.csHeight) {
+      if (el.dataset.actualHeight === '1') el.dataset.actualHeight = el.dataset.csHeight;
+      delete el.dataset.csHeight;
+    }
+  };
+
   // Feeds recycle DOM nodes, so every scan both hides and un-hides.
   const scan = () => {
     if (!style.isConnected) document.documentElement?.appendChild(style);
-    if (rules) {
-      for (const post of document.querySelectorAll(rules.posts)) {
-        post.toggleAttribute('data-cs-hidden', rules.hide(post));
+    if (desktopFB) {
+      // The "Sponsored" box in the right-hand column.
+      for (const box of document.querySelectorAll('[role="complementary"] span')) {
+        if (box.textContent !== 'Sponsored') continue;
+        let section = box;
+        while (section.parentElement && !section.parentElement.matches('[role="complementary"]') &&
+               section.parentElement.children.length === 1) section = section.parentElement;
+        section.setAttribute('data-cs-hidden', '');
       }
     }
-    if (site === 'facebook') facebookBar();
+    if (rules) {
+      for (const post of document.querySelectorAll(rules.posts)) {
+        setHidden(post, rules.hide(post));
+      }
+    }
+    if (site === 'facebook' && !desktopFB) { facebookBar(); hideStories(); }
     // Fallback if an ad still reaches the YouTube player: skip to its end.
     if (site === 'youtube') {
       const video = document.querySelector('.ad-showing video');
