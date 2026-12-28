@@ -1,7 +1,7 @@
 # CleanSocial
 
-A sideloaded iPhone app that shows the Facebook, Instagram and YouTube mobile sites
-without reels, Shorts or ads. Instagram also drops suggested and AI-labelled posts.
+Three sideloaded iPhone apps (CleanFB, CleanIG and CleanYT) that show the Facebook,
+Instagram and YouTube mobile sites without reels, Shorts or ads. Instagram also drops suggested and AI-labelled posts.
 
 Facebook opens on the Friends feed, with a bottom bar for Friends, Events, Messages,
 Notifications and Marketplace. Marketplace listings are hidden by title words: edit
@@ -9,11 +9,15 @@ Notifications and Marketplace. Marketplace listings are hidden by title words: e
 
 ## Install
 1. Install Xcode and add your Apple ID under Settings > Accounts.
-2. Open `CleanSocial.xcodeproj`. Under Signing & Capabilities, pick your Team and change
-   the Bundle Identifier to something unique.
-3. Plug in your iPhone, select it at the top and press Run. Turn on Developer Mode if asked.
+2. Open `CleanSocial.xcodeproj`. For each of the three targets, under Signing &
+   Capabilities, pick your Team and change the Bundle Identifier to something unique.
+3. Plug in your iPhone, select it at the top, then pick each scheme in turn and press Run.
+   Turn on Developer Mode if asked.
 
-With a free Apple ID the app expires after 7 days; run it again to renew.
+With a free Apple ID the apps expire after 7 days (run them again to renew), and only three
+sideloaded apps can be installed at once.
+
+The shared code is in `CleanSocial/`; each app's site and icon are in `Apps/`.
 
 ## When something gets through
 The sites change often. The filtering lives in `CleanSocial/filter.js`.

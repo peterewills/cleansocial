@@ -7,7 +7,9 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		A00000000000000000000001 /* CleanSocial.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = CleanSocial.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000001 /* CleanFB.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = CleanFB.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000001 /* CleanIG.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = CleanIG.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A30000000000000000000001 /* CleanYT.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = CleanYT.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +18,42 @@
 			path = CleanSocial;
 			sourceTree = "<group>";
 		};
+		A100000000000000000000F1 /* CleanFB */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = CleanFB;
+			path = Apps/CleanFB;
+			sourceTree = "<group>";
+		};
+		A200000000000000000000F1 /* CleanIG */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = CleanIG;
+			path = Apps/CleanIG;
+			sourceTree = "<group>";
+		};
+		A300000000000000000000F1 /* CleanYT */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = CleanYT;
+			path = Apps/CleanYT;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		A00000000000000000000007 /* Frameworks */ = {
+		A10000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A30000000000000000000007 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +67,9 @@
 			isa = PBXGroup;
 			children = (
 				A00000000000000000000002 /* CleanSocial */,
+				A100000000000000000000F1 /* CleanFB */,
+				A200000000000000000000F1 /* CleanIG */,
+				A300000000000000000000F1 /* CleanYT */,
 				A00000000000000000000004 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -40,7 +77,9 @@
 		A00000000000000000000004 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A00000000000000000000001 /* CleanSocial.app */,
+				A10000000000000000000001 /* CleanFB.app */,
+				A20000000000000000000001 /* CleanIG.app */,
+				A30000000000000000000001 /* CleanYT.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,13 +87,13 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A00000000000000000000008 /* CleanSocial */ = {
+		A10000000000000000000008 /* CleanFB */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A00000000000000000000009 /* Build configuration list for PBXNativeTarget "CleanSocial" */;
+			buildConfigurationList = A10000000000000000000009 /* Build configuration list for PBXNativeTarget "CleanFB" */;
 			buildPhases = (
-				A00000000000000000000005 /* Sources */,
-				A00000000000000000000007 /* Frameworks */,
-				A00000000000000000000006 /* Resources */,
+				A10000000000000000000005 /* Sources */,
+				A10000000000000000000007 /* Frameworks */,
+				A10000000000000000000006 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -62,10 +101,53 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A00000000000000000000002 /* CleanSocial */,
+				A100000000000000000000F1 /* CleanFB */,
 			);
-			name = CleanSocial;
-			productName = CleanSocial;
-			productReference = A00000000000000000000001 /* CleanSocial.app */;
+			name = CleanFB;
+			productName = CleanFB;
+			productReference = A10000000000000000000001 /* CleanFB.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A20000000000000000000008 /* CleanIG */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A20000000000000000000009 /* Build configuration list for PBXNativeTarget "CleanIG" */;
+			buildPhases = (
+				A20000000000000000000005 /* Sources */,
+				A20000000000000000000007 /* Frameworks */,
+				A20000000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A00000000000000000000002 /* CleanSocial */,
+				A200000000000000000000F1 /* CleanIG */,
+			);
+			name = CleanIG;
+			productName = CleanIG;
+			productReference = A20000000000000000000001 /* CleanIG.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A30000000000000000000008 /* CleanYT */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A30000000000000000000009 /* Build configuration list for PBXNativeTarget "CleanYT" */;
+			buildPhases = (
+				A30000000000000000000005 /* Sources */,
+				A30000000000000000000007 /* Frameworks */,
+				A30000000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A00000000000000000000002 /* CleanSocial */,
+				A300000000000000000000F1 /* CleanYT */,
+			);
+			name = CleanYT;
+			productName = CleanYT;
+			productReference = A30000000000000000000001 /* CleanYT.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -90,13 +172,29 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A00000000000000000000008 /* CleanSocial */,
+				A10000000000000000000008 /* CleanFB */,
+				A20000000000000000000008 /* CleanIG */,
+				A30000000000000000000008 /* CleanYT */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		A00000000000000000000006 /* Resources */ = {
+		A10000000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A30000000000000000000006 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -106,7 +204,21 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A00000000000000000000005 /* Sources */ = {
+		A10000000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A30000000000000000000005 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -116,13 +228,15 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		A0000000000000000000000A /* Debug */ = {
+		A1000000000000000000000A /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.sideload.cleansocial7f3a;
@@ -134,16 +248,94 @@
 			};
 			name = Debug;
 		};
-		A0000000000000000000000B /* Release */ = {
+		A1000000000000000000000B /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.sideload.cleansocial7f3a;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A2000000000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.sideload.cleanig7f3a;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A2000000000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.sideload.cleanig7f3a;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A3000000000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.sideload.cleanyt7f3a;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A3000000000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.sideload.cleanyt7f3a;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -230,11 +422,29 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A00000000000000000000009 /* Build configuration list for PBXNativeTarget "CleanSocial" */ = {
+		A10000000000000000000009 /* Build configuration list for PBXNativeTarget "CleanFB" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				A0000000000000000000000A /* Debug */,
-				A0000000000000000000000B /* Release */,
+				A1000000000000000000000A /* Debug */,
+				A1000000000000000000000B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A20000000000000000000009 /* Build configuration list for PBXNativeTarget "CleanIG" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A2000000000000000000000A /* Debug */,
+				A2000000000000000000000B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A30000000000000000000009 /* Build configuration list for PBXNativeTarget "CleanYT" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A3000000000000000000000A /* Debug */,
+				A3000000000000000000000B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

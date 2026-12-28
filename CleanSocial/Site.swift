@@ -1,18 +1,7 @@
 import Foundation
 
-enum Site: String, CaseIterable, Identifiable {
+enum Site {
     case facebook, instagram, youtube
-
-    var id: String { rawValue }
-    var title: String { self == .youtube ? "YouTube" : rawValue.capitalized }
-
-    var icon: String {
-        switch self {
-        case .facebook: "person.2"
-        case .instagram: "camera"
-        case .youtube: "play.rectangle"
-        }
-    }
 
     var home: URL {
         switch self {

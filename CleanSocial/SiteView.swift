@@ -3,7 +3,6 @@ import WebKit
 
 struct SiteView: UIViewRepresentable {
     let site: Site
-    let active: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(site: site) }
 
@@ -34,18 +33,43 @@ struct SiteView: UIViewRepresentable {
         }, for: .valueChanged)
         webView.scrollView.refreshControl = refresh
 
+        if site == .youtube { context.coordinator.addBackButton(to: webView) }
+
         webView.load(URLRequest(url: site.home))
         return webView
     }
 
-    func updateUIView(_ webView: WKWebView, context: Context) {
-        // Don't let a site you've switched away from keep playing.
-        if !active { webView.pauseAllMediaPlayback(completionHandler: nil) }
-    }
+    func updateUIView(_ webView: WKWebView, context: Context) {}
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         let site: Site
         init(site: Site) { self.site = site }
+
+        private var backObservation: NSKeyValueObservation?
+
+        /// Floats above the site's bottom bar, and only shows when there is somewhere to go back to.
+        func addBackButton(to webView: WKWebView) {
+            var style = UIButton.Configuration.gray()
+            style.image = UIImage(systemName: "chevron.backward")
+            style.cornerStyle = .capsule
+            style.baseForegroundColor = .label
+            style.background.visualEffect = UIBlurEffect(style: .systemMaterial)
+            let button = UIButton(configuration: style, primaryAction: UIAction { [weak webView] _ in
+                webView?.goBack()
+            })
+            button.accessibilityLabel = "Back"
+            button.translatesAutoresizingMaskIntoConstraints = false
+            webView.addSubview(button)
+            NSLayoutConstraint.activate([
+                button.widthAnchor.constraint(equalToConstant: 44),
+                button.heightAnchor.constraint(equalToConstant: 44),
+                button.leadingAnchor.constraint(equalTo: webView.safeAreaLayoutGuide.leadingAnchor, constant: 12),
+                button.bottomAnchor.constraint(equalTo: webView.safeAreaLayoutGuide.bottomAnchor, constant: -64),
+            ])
+            backObservation = webView.observe(\.canGoBack, options: [.initial, .new]) { [weak button] webView, _ in
+                MainActor.assumeIsolated { button?.isHidden = !webView.canGoBack }
+            }
+        }
 
         func webView(_ webView: WKWebView,
                      decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {

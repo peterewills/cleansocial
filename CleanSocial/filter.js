@@ -12,6 +12,9 @@
   // Whole words only.
   const MARKETPLACE_BLOCKED = /(?!)/;
 
+  // ---------- EDIT ME: Instagram usernames to hide from the feed, and whose profiles won't open ----------
+  const INSTAGRAM_BLOCKED = [];
+
   // www.facebook.com on a computer is a different page from the phone's.
   const desktopFB = site === 'facebook' && host === 'www.facebook.com' && !/Mobile/.test(navigator.userAgent);
 
@@ -21,7 +24,11 @@
     facebook: /^\/(reels?|watch\/reels?)(\/|$)/,
   }[site];
   const isBlocked = (url) => {
-    try { return blocked.test(new URL(url, location.href).pathname); } catch { return false; }
+    try {
+      const path = new URL(url, location.href).pathname;
+      return blocked.test(path) ||
+        (site === 'instagram' && INSTAGRAM_BLOCKED.includes(path.split('/')[1].toLowerCase()));
+    } catch { return false; }
   };
 
   // ---------- Block navigation into reels / shorts ----------
@@ -86,7 +93,9 @@
         m.ai_label_info && m.ai_label_info.gen_ai_detection_method !== 'CAMERA_CAPTURE'));
     // Videos from accounts you follow stay: Instagram types nearly every video as a reel.
     // Unfollowed reels arrive as explore_story, and the Reels feed itself is blocked.
-    const wanted = ({ node }) => !isAI(node?.media) && !node?.ad && !node?.explore_story && !node?.suggested_users;
+    const isBlockedAccount = (media) => [media?.user, ...(media?.coauthor_producers || [])]
+      .some((user) => INSTAGRAM_BLOCKED.includes(user?.username));
+    const wanted = ({ node }) => !isBlockedAccount(node?.media) && !isAI(node?.media) && !node?.ad && !node?.explore_story && !node?.suggested_users;
     const prune = (obj, depth) => {
       if (!obj || typeof obj !== 'object' || depth > 14) return;
       for (const key in obj) {
