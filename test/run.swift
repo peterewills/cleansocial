@@ -25,13 +25,14 @@ func eval(_ web: WKWebView, _ js: String) -> String {
     return out!
 }
 
-for (host, file) in [("www.instagram.com", "instagram"), ("m.facebook.com", "facebook")] {
+for (host, file) in [("www.instagram.com", "instagram"), ("m.facebook.com", "facebook"),
+                     ("www.facebook.com", "facebook-desktop"), ("m.facebook.com", "marketplace")] {
     let html = try! String(contentsOfFile: "test/\(file).html", encoding: .utf8)
-    let web = load(host: host) { $0.loadHTMLString(html, baseURL: URL(string: "https://fixture.invalid/")) }
+    let web = load(host: host) { $0.loadHTMLString(html, baseURL: URL(string: "https://fixture.invalid/" + (file == "marketplace" ? "marketplace/" : ""))) }
     pump(2)
     let wrong = eval(web, """
         [...document.querySelectorAll('[data-expect]')]
-          .filter(e => (e.offsetHeight <= 1) !== (e.dataset.expect === 'hidden'))
+          .filter(e => (e.offsetHeight <= 1 || getComputedStyle(e).visibility === 'hidden') !== (e.dataset.expect === 'hidden'))
           .map(e => e.id).join(',') + '|' + document.querySelectorAll('[data-expect]').length
         """)
     let ok = wrong.hasPrefix("|") && wrong != "|0"

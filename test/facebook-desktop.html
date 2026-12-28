@@ -1,0 +1,15 @@
+<!doctype html><body>
+<svg style="display:none"><text id="t0">Ad</text><text id="n0">2h</text></svg>
+<svg style="display:none" id="s1"><use href="#t0"/></svg>
+<svg style="display:none" id="s2"><use href="#s1"/></svg>
+<svg style="display:none" id="s3"><use href="#s2"/></svg>
+<svg style="display:none" id="s4"><use href="#s3"/></svg>
+<svg style="display:none" id="s5"><use href="#s4"/></svg>
+<svg style="display:none" id="s6"><use href="#s5"/></svg>
+<span id="lbl" hidden>Ad</span>
+<div role="main">
+  <div id="svgad" aria-posinset="1" data-expect="hidden"><p>Brand</p><svg width="20" height="10"><use href="#s6"/></svg></div>
+  <div id="ariaad" aria-posinset="2" data-expect="hidden"><p>Brand</p><a aria-labelledby="lbl">x</a></div>
+  <div id="normal" aria-posinset="3" data-expect="shown"><p>Friend</p><svg width="20" height="10"><use href="#n0"/></svg></div>
+</div>
+</body>

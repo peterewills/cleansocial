@@ -3,6 +3,10 @@
 A sideloaded iPhone app that shows the Facebook, Instagram and YouTube mobile sites
 without reels, Shorts or ads. Instagram also drops suggested and AI-labelled posts.
 
+Facebook opens on the Friends feed, with a bottom bar for Friends, Events, Messages,
+Notifications and Marketplace. Marketplace listings are hidden by title words: edit
+`MARKETPLACE_BLOCKED` near the top of `CleanSocial/filter.js`.
+
 ## Install
 1. Install Xcode and add your Apple ID under Settings > Accounts.
 2. Open `CleanSocial.xcodeproj`. Under Signing & Capabilities, pick your Team and change

@@ -8,6 +8,10 @@
     : /(^|\.)facebook\.com$/.test(host) ? 'facebook' : null;
   if (!site) return;
 
+  // ---------- EDIT ME: Marketplace listings with these words in the title are hidden ----------
+  // Whole words only.
+  const MARKETPLACE_BLOCKED = /(?!)/;
+
   // www.facebook.com on a computer is a different page from the phone's.
   const desktopFB = site === 'facebook' && host === 'www.facebook.com' && !/Mobile/.test(navigator.userAgent);
 
@@ -127,6 +131,7 @@
   }[site];
   const style = document.createElement('style');
   style.textContent = `${css} { display: none !important; }
+    [data-cs-blank] { visibility: hidden !important; pointer-events: none !important; }
     [data-cs-hidden] { ${site === 'facebook' && !desktopFB
       // Facebook loads more when the last posts scroll into view, which display:none never does.
       ? 'height: 1px !important; min-height: 0 !important; overflow: hidden !important; opacity: 0 !important; pointer-events: none !important;'
@@ -143,6 +148,21 @@
     }
     return false;
   };
+  // Desktop Facebook keeps the "Ad" label outside the post: drawn through a long chain of
+  // SVG <use> references, or named by aria-labelledby. Follow either to read it.
+  const svgText = (node, depth = 0) => {
+    const use = node.tagName === 'use' ? node : node.querySelector('use');
+    if (!use) return node.textContent.trim();
+    const ref = use.getAttribute('xlink:href') || use.getAttribute('href') || '';
+    const target = ref.startsWith('#') && depth < 30 && document.getElementById(ref.slice(1));
+    return target ? svgText(target, depth + 1) : '';
+  };
+  const AD = /^(Ad|Sponsored)$/;
+  const hasRemoteAd = (post) =>
+    [...post.querySelectorAll('use')].some((u) => AD.test(svgText(u))) ||
+    [...post.querySelectorAll('[aria-labelledby]')].some((el) => el.getAttribute('aria-labelledby')
+      .split(/\s+/).some((id) => AD.test(document.getElementById(id)?.textContent.trim() ?? '')));
+
   const rules = {
     instagram: {
       posts: 'article', // backup only: the feed data is filtered above
@@ -153,6 +173,7 @@
       posts: desktopFB ? '[role="main"] [aria-posinset]'
         : '[data-tracking-duration-id], [role="article"], [data-pagelet^="FeedUnit"]',
       hide: (post) =>
+        (desktopFB && hasRemoteAd(post)) ||
         hasLabel(post, /^(Ad|Sponsored|Reels|Reels and short videos)(\s*·.*)?$/) ||
         !!post.querySelector('a[href*="/reel/"], [aria-label^="View reel"]') ||
         // Home feed only, so pages and groups you visit on purpose still show.
@@ -163,13 +184,59 @@
 
   // Facebook swaps its bottom navigation for an "Open app" banner. Hide the banner and
   // add a bar that presses the site's own (top) tabs. Reels is deliberately left out.
-  // [tab name, label, path, icon outline on a 24x24 grid]
+  // ---------- Facebook: start on the Friends feed, with our own bottom bar ----------
+  const DESKTOP_FRIENDS = '/?filter=friends&sk=h_chr';
+  const DESKTOP_URL = {
+    Friends: DESKTOP_FRIENDS, Events: '/events/?discover_tab=FRIENDS', Messages: '/messages/',
+    Notifications: '/notifications/', Marketplace: '/marketplace/',
+  };
+  if (location.hostname === 'www.facebook.com' && desktopFB) {
+    if (location.pathname === '/' && !location.search) location.replace(DESKTOP_FRIENDS);
+    document.addEventListener('click', (e) => {
+      const href = e.target.closest?.('a[href]')?.getAttribute('href');
+      if (href !== '/' && href !== 'https://www.facebook.com/') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      location.assign(DESKTOP_FRIENDS);
+    }, true);
+  }
+
+  // The phone site has no link to its Friends feed, so tap through Menu > Feeds > Friends.
+  const step = () => { const [name, at] = (sessionStorage.csGo || '').split(':'); return Date.now() - at < 20000 ? name : ''; };
+  const setStep = (name) => { if (name) sessionStorage.csGo = `${name}:${Date.now()}`; else delete sessionStorage.csGo; };
+  const goFriends = () => { setStep('menu'); location.assign('/bookmarks/'); };
+  const friendsChip = () => [...document.querySelectorAll('span')]
+    .filter((el) => clean(el.textContent) === 'Friends' && el.getClientRects().length)
+    .map((el) => el.closest('[role="button"]'))
+    .find((chip) => chip?.parentElement.textContent.includes('Favorites'));
+  // Which main screen is showing. The phone site often stays at "/", so go by title and header.
+  const screen = () => {
+    if (/^(Events|Notifications|Marketplace|Menu)$/.test(document.title)) return document.title;
+    return [...document.querySelectorAll('.fixed-container.top span')]
+      .some((el) => clean(el.textContent) === 'Messages') ? 'Messages' : '';
+  };
+  // Every load of the home page (launch or reload) heads for Friends, once.
+  let autoStart = location.hostname === 'm.facebook.com' && location.pathname === '/' && !step();
+  const openFriends = () => {
+    if (autoStart && !screen() && document.querySelector('[role="tablist"] [aria-label^="Marketplace"]')) {
+      autoStart = false;
+      goFriends();
+    } else if (step() === 'menu') {
+      const feeds = document.querySelector('[aria-label="Feeds"]');
+      if (feeds) { setStep('chip'); feeds.click(); }
+    } else if (step() === 'chip') {
+      const chip = friendsChip();
+      if (chip) { setStep(''); chip.click(); }
+    }
+  };
+
+  // [name, icon outline on a 24x24 grid]
   const tabs = [
-    ['Home', 'Home', /^\/(home\.php)?$/, 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z'],
-    ['Friends', 'Friends', /^\/friends/, 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21c0-4 3-7 7-7s7 3 7 7ZM16 3.5a4 4 0 0 1 0 7M18 14.5c2.500 1 4 3.500 4 6.500'],
-    ['Messages', 'Messages', /^\/messages/, 'M12 3C7 3 3 6.700 3 11.500c0 2.500 1 4.500 3 6V21l3-1.700c1 .300 2 .400 3 .400 5 0 9-3.500 9-8.200S17 3 12 3ZM7.500 14l3-4 3 2 3-3'],
-    ['Notifications', 'Notifications', /^\/notifications/, 'M6 9a6 6 0 0 1 12 0c0 5 2 7 2 8H4c0-1 2-3 2-8ZM10 20a2 2 0 0 0 4 0'],
-    ['Marketplace', 'Marketplace', /^\/marketplace/, 'M4 4h16l1 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 12v8h14v-8M10 20v-5h4v5'],
+    ['Friends', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21c0-4 3-7 7-7s7 3 7 7ZM16 3.5a4 4 0 0 1 0 7M18 14.5c2.500 1 4 3.500 4 6.500'],
+    ['Events', 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4M16 3v4'],
+    ['Messages', 'M12 3C7 3 3 6.700 3 11.500c0 2.500 1 4.500 3 6V21l3-1.700c1 .300 2 .400 3 .400 5 0 9-3.500 9-8.200S17 3 12 3ZM7.500 14l3-4 3 2 3-3'],
+    ['Notifications', 'M6 9a6 6 0 0 1 12 0c0 5 2 7 2 8H4c0-1 2-3 2-8ZM10 20a2 2 0 0 0 4 0'],
+    ['Marketplace', 'M4 4h16l1 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 12v8h14v-8M10 20v-5h4v5'],
   ];
   const barCSS = `
     #cs-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483647; display: flex;
@@ -187,40 +254,60 @@
     @media (prefers-color-scheme: dark) {
       #cs-bar { background: #242526; color: #b0b3b8; border-color: #3e4042; }
       #cs-bar button[aria-current] { color: #2d88ff; }
-    }`;
+    }` + (desktopFB ? `
+    /* A centred pill, clear of the chat windows in the corner. */
+    #cs-bar { left: 50%; right: auto; bottom: 12px; width: 460px; transform: translateX(-50%);
+      border: 1px solid #8884; border-radius: 14px; box-shadow: 0 2px 12px #0003; overflow: hidden; }
+    #cs-bar button { cursor: pointer; }` : '');
 
   let bar;
   const facebookBar = () => {
-    for (const banner of document.querySelectorAll('.fixed-container.bottom')) {
-      banner.toggleAttribute('data-cs-hidden', hasLabel(banner, /^Open app$/));
+    if (!desktopFB) {
+      for (const banner of document.querySelectorAll('.fixed-container.bottom')) {
+        banner.toggleAttribute('data-cs-hidden', hasLabel(banner, /^Open app$/));
+      }
     }
-    const find = (name) => document.querySelector(`[role="tablist"] [aria-label^="${name}"]`);
+    const siteTab = (name) => document.querySelector(`[role="tablist"] [aria-label^="${name}"]`);
     if (!bar) {
       bar = document.createElement('nav');
       bar.id = 'cs-bar';
-      for (const [name, label, , outline] of tabs) {
+      for (const [name, outline] of tabs) {
         const button = document.createElement('button');
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', '0 0 24 24');
         const path = document.createElementNS(svg.namespaceURI, 'path');
         path.setAttribute('d', outline);
         svg.appendChild(path);
-        button.append(svg, label, document.createElement('b'));
-        button.addEventListener('click', () => find(name)?.click());
+        button.append(svg, name, document.createElement('b'));
+        button.addEventListener('click', () => {
+          if (desktopFB) location.assign(DESKTOP_URL[name]);
+          else if (name === 'Friends') goFriends();
+          else if (name !== 'Events' && siteTab(name)) siteTab(name).click();
+          else location.assign(`/${name.toLowerCase()}/`);
+        });
         bar.appendChild(button);
       }
       style.textContent += barCSS;
     }
+    const onFriends = desktopFB ? location.search.includes('filter=friends') : !!friendsChip();
     // Only write on change: every DOM write here triggers another scan.
-    tabs.forEach(([name, , current], i) => {
+    tabs.forEach(([name], i) => {
       const button = bar.children[i];
-      const count = find(name)?.getAttribute('aria-label').match(/([\d,]+)\+? new/)?.[1].replace(/,/g, '');
-      const badge = !count ? '' : count > 99 ? '99+' : count;
+      const source = desktopFB
+        ? document.querySelector(`[role="banner"] [aria-label^="${name === 'Messages' ? 'Messenger' : name}"]`)
+        : siteTab(name);
+      const count = source?.getAttribute('aria-label').match(/([\d,]+)\+? (new|unread)/)?.[1].replace(/,/g, '');
+      const badge = !count || name === 'Friends' ? '' : count > 99 ? '99+' : count;
       if (button.lastChild.textContent !== badge) button.lastChild.textContent = badge;
-      if (current.test(location.pathname)) button.setAttribute('aria-current', 'page');
+      const here = name === 'Friends' ? onFriends
+        : desktopFB ? location.pathname.startsWith(`/${name.toLowerCase()}`) : screen() === name;
+      if (here) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     });
-    const show = !!find('Marketplace');
+    // Only on main screens, so it never covers a message box or a listing.
+    const show = desktopFB
+      ? !!document.querySelector('[role="banner"]')
+      : !!siteTab('Marketplace') || onFriends || !!screen();
     if (show && !bar.isConnected) document.documentElement.appendChild(bar);
     if (!show && bar.isConnected) bar.remove();
   };
@@ -231,6 +318,24 @@
     let row = tile;
     while (row && row.parentElement.dataset.type !== 'vscroller') row = row.parentElement;
     if (row) setHidden(row, true);
+  };
+
+  const filterMarketplace = () => {
+    if (!location.pathname.startsWith('/marketplace')) return;
+    if (desktopFB) {
+      for (const link of document.querySelectorAll('a[href*="/marketplace/item/"]')) {
+        let cell = link; // the grid cell is the last ancestor with no siblings below it
+        while (cell.parentElement && cell.parentElement.children.length === 1) cell = cell.parentElement;
+        cell.toggleAttribute('data-cs-hidden',
+          MARKETPLACE_BLOCKED.test(`${link.getAttribute('aria-label')} ${link.textContent}`));
+      }
+      return;
+    }
+    // Phone: blank the card but keep its space, so the two-column grid and scrolling stay intact.
+    for (const card of document.querySelectorAll('[data-tracking-duration-id]')) {
+      const titles = [...card.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'));
+      card.toggleAttribute('data-cs-blank', MARKETPLACE_BLOCKED.test(`${titles.join(' ')} ${card.textContent}`));
+    }
   };
 
   // Facebook sizes its off-screen spacers from data-actual-height, so keep that in step.
@@ -264,7 +369,9 @@
         setHidden(post, rules.hide(post));
       }
     }
-    if (site === 'facebook' && !desktopFB) { facebookBar(); hideStories(); }
+    if (site === 'facebook') filterMarketplace();
+    if (site === 'facebook') facebookBar();
+    if (site === 'facebook' && !desktopFB) { openFriends(); hideStories(); }
     // Fallback if an ad still reaches the YouTube player: skip to its end.
     if (site === 'youtube') {
       const video = document.querySelector('.ad-showing video');
@@ -279,6 +386,6 @@
     queued = true;
     setTimeout(() => { queued = false; scan(); }, 100);
   }).observe(document, { childList: true, subtree: true, characterData: true,
-                         attributes: true, attributeFilter: ['class', 'href'] });
+                         attributes: true, attributeFilter: ['class', 'href', 'aria-label'] });
   scan();
 })();
