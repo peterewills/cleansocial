@@ -85,6 +85,15 @@
     }, true);
   }
 
+  // Closing a story or leaving Messages goes to the default feed without reloading the page.
+  let lastPath = location.pathname;
+  const keepFollowing = () => {
+    if (location.hostname !== 'www.instagram.com') return;
+    const from = lastPath;
+    lastPath = location.pathname;
+    if (from !== '/' && lastPath === '/' && !location.search) location.replace('/?variant=following');
+  };
+
   // ---------- Instagram: remove unwanted items from the feed data ----------
   // Instagram only keeps nearby posts loaded and reserves blank space for the rest, so
   // hiding posts after they are drawn breaks scrolling. Drop them before it sees them.
@@ -113,6 +122,127 @@
       return data;
     };
   }
+
+  // ---------- Instagram: a stories row on the Following feed, which has none of its own ----------
+  let trayRow, trayTime = 0;
+  // Stories are opened within the page: loading their address asks "View as …?" first.
+  // Opened that way the viewer knows only one person, so we move on to the next ourselves.
+  let watching = '', upNext = '';
+  const openStory = (username) => {
+    watching = username;
+    history.pushState({}, '', `/stories/${username}/`);
+    dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+  };
+  if (site === 'instagram') {
+    // The viewer calls history.go(-1) when it runs out. A swipe back doesn't.
+    const go = history.go;
+    history.go = function (delta) {
+      if (delta < 0 && watching && location.pathname.startsWith('/stories/')) {
+        const names = [...(trayRow?.children || [])].map((link) => link.dataset.user);
+        upNext = names[names.indexOf(watching) + 1] || '';
+      }
+      return go.apply(this, arguments);
+    };
+    document.addEventListener('click', (e) => { // closing it yourself ends the run
+      if (e.target.closest?.('[role="button"], button')?.querySelector('svg[aria-label="Close"]')) watching = '';
+    }, true);
+    addEventListener('popstate', () => {
+      if (location.pathname.startsWith('/stories/')) return;
+      const next = watching && upNext;
+      watching = upNext = '';
+      if (next) setTimeout(() => openStory(next), 50);
+    });
+  }
+  const trayCSS = `
+    #cs-stories { display: flex; flex: none; gap: 12px; overflow-x: auto; padding: 10px 12px; scrollbar-width: none; }
+    #cs-stories::-webkit-scrollbar { display: none; }
+    #cs-stories a { flex: none; width: 68px; color: inherit; text-decoration: none; text-align: center;
+      font: 12px/1.3 -apple-system, sans-serif; }
+    #cs-stories i { display: block; width: 62px; height: 62px; margin: 0 auto 4px; padding: 3px;
+      border-radius: 50%; background: #8886; }
+    #cs-stories a[data-unseen] i { background: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf); }
+    #cs-stories img { display: block; box-sizing: border-box; width: 100%; height: 100%; border-radius: 50%;
+      border: 2px solid Canvas; object-fit: cover; }
+    #cs-stories span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`;
+  const fillTray = (entries) => {
+    const unseen = (e) => e.latest_reel_media > (e.seen || 0);
+    trayRow.replaceChildren(...entries
+      .filter((e) => e.user?.username && !e.muted && !INSTAGRAM_BLOCKED.includes(e.user.username.toLowerCase()))
+      .sort((a, b) => unseen(b) - unseen(a)) // otherwise Instagram's order
+      .map((e) => {
+        const link = document.createElement('a');
+        link.href = `/stories/${e.user.username}/`;
+        link.dataset.user = e.user.username;
+        link.addEventListener('click', (click) => { click.preventDefault(); openStory(e.user.username); });
+        link.toggleAttribute('data-unseen', unseen(e));
+        const ring = document.createElement('i'), img = document.createElement('img');
+        const name = document.createElement('span');
+        img.src = e.user.profile_pic_url;
+        img.alt = '';
+        name.textContent = e.user.username;
+        ring.appendChild(img);
+        link.append(ring, name);
+        return link;
+      }));
+  };
+  const loadTray = () => {
+    if (Date.now() - trayTime < 60000) return;
+    trayTime = Date.now();
+    // The same request Instagram's own page makes; the header is its public web app ID.
+    fetch('/api/v1/feed/reels_tray/', { headers: { 'X-IG-App-ID': '936619743392459' } })
+      .then((response) => response.json())
+      .then((data) => fillTray(data.tray || []))
+      .catch(() => {}); // no row; a later scan tries again
+  };
+  const storiesRow = () => {
+    const feed = location.pathname === '/' && location.search.includes('variant=following')
+      && document.querySelector('article')?.parentElement?.parentElement;
+    if (!feed) { trayRow?.remove(); return; }
+    if (!trayRow) {
+      trayRow = document.createElement('nav');
+      trayRow.id = 'cs-stories';
+      style.textContent += trayCSS;
+    }
+    if (feed.previousElementSibling !== trayRow) feed.before(trayRow);
+    loadTray();
+  };
+
+  // The title bar is hidden, so its create button moves to the gap Reels left in the bottom bar.
+  // That button only exists on the Following feed, so from elsewhere we go there first.
+  let createButton, createWanted = 0;
+  const realCreate = () => document.querySelector('nav:has(a[href="/?variant=home"]) svg[aria-label="Create"]')?.closest('a');
+  const createInBar = () => {
+    if (createWanted && realCreate()) {
+      if (Date.now() - createWanted < 10000) realCreate().click(); // opens the menu; picking from it is a new tap
+      createWanted = 0;
+    }
+    const slot = document.querySelector('a[href="/reels/"]')?.parentElement?.parentElement?.parentElement;
+    if (!slot) { createButton?.remove(); return; }
+    if (!createButton) {
+      createButton = document.createElement('button');
+      createButton.id = 'cs-create';
+      createButton.setAttribute('aria-label', 'Create');
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      const path = document.createElementNS(svg.namespaceURI, 'path');
+      path.setAttribute('d', 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM12 8v8M8 12h8');
+      svg.appendChild(path);
+      createButton.appendChild(svg);
+      // Pressed within the tap itself, which iOS requires before it will open the photo picker.
+      createButton.addEventListener('click', () => {
+        if (realCreate()) { realCreate().click(); return; }
+        createWanted = Date.now();
+        history.pushState({}, '', '/?variant=following');
+        dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+      });
+      style.textContent += `
+        #cs-create { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px;
+          padding: 0; border: 0; background: none; color: inherit; -webkit-tap-highlight-color: transparent; }
+        #cs-create svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2;
+          stroke-linecap: round; stroke-linejoin: round; }`;
+    }
+    if (createButton.parentElement !== slot) slot.appendChild(createButton);
+  };
 
   // ---------- Static CSS ----------
   const css = {
@@ -143,6 +273,15 @@
   }[site];
   const style = document.createElement('style');
   style.textContent = `${css} { display: none !important; }
+    ${site === 'instagram' ? `
+    /* The "Following" title bar: invisible rather than removed, because Instagram won't draw the
+       create menu for a hidden button. That button sits under our own + so the menu opens there. */
+    nav:has(a[href="/?variant=home"]) { position: absolute !important; height: 0 !important; min-height: 0 !important;
+      opacity: 0; pointer-events: none; }
+    nav a:has(svg[aria-label="Create"]) { position: fixed !important; left: calc(50% - 12px); bottom: 12px; }
+    /* Its Post / Story menu: just above the +. */
+    div:has(> div > div > [role="dialog"] svg[aria-label="Story"]) { top: auto !important; bottom: 56px !important;
+      left: 50% !important; transform: translateX(-50%) !important; }` : ''}
     [data-cs-blank] { visibility: hidden !important; pointer-events: none !important; }
     [data-cs-hidden] { ${site === 'facebook' && !desktopFB
       // Facebook loads more when the last posts scroll into view, which display:none never does.
@@ -381,6 +520,7 @@
         setHidden(post, rules.hide(post));
       }
     }
+    if (site === 'instagram') { keepFollowing(); storiesRow(); createInBar(); }
     if (site === 'facebook') filterMarketplace();
     if (site === 'facebook') facebookBar();
     if (site === 'facebook' && !desktopFB) { openFriends(); hideStories(); }

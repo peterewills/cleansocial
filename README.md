@@ -1,7 +1,8 @@
 # CleanSocial
 
 Three sideloaded iPhone apps (CleanFB, CleanIG and CleanYT) that show the Facebook,
-Instagram and YouTube mobile sites without reels, Shorts or ads. Instagram also drops suggested and AI-labelled posts.
+Instagram and YouTube mobile sites without reels, Shorts or ads. Instagram also drops suggested and AI-labelled posts,
+opens on the Following feed and puts your stories row on top of it.
 
 Facebook opens on the Friends feed, with a bottom bar for Friends, Events, Messages,
 Notifications and Marketplace.
