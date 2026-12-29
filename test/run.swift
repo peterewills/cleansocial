@@ -1,7 +1,9 @@
 // Usage: swift test/run.swift   (run from the project root)
 import WebKit
 
+// Test lists, so results don't depend on your own blocked-*.txt files.
 let filter = try! String(contentsOfFile: "CleanSocial/filter.js", encoding: .utf8)
+    .replacingOccurrences(of: "/*LISTS*/{}", with: ##"{instagram: "# comment\nBlocked_Account", marketplace: "sofa\npiano\nlamp"}"##)
 let app = NSApplication.shared
 var failures = 0
 

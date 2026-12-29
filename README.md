@@ -4,8 +4,13 @@ Three sideloaded iPhone apps (CleanFB, CleanIG and CleanYT) that show the Facebo
 Instagram and YouTube mobile sites without reels, Shorts or ads. Instagram also drops suggested and AI-labelled posts.
 
 Facebook opens on the Friends feed, with a bottom bar for Friends, Events, Messages,
-Notifications and Marketplace. Marketplace listings are hidden by title words: edit
-`MARKETPLACE_BLOCKED` near the top of `CleanSocial/filter.js`.
+Notifications and Marketplace.
+
+## Block lists
+Optional, git-ignored text files, one entry per line (`#` starts a comment). Rebuild after editing.
+
+- `CleanSocial/blocked-instagram.txt`: usernames to hide from the feed
+- `CleanSocial/blocked-marketplace.txt`: title words that hide a Marketplace listing
 
 ## Install
 1. Install Xcode and add your Apple ID under Settings > Accounts.
@@ -19,6 +24,9 @@ sideloaded apps can be installed at once.
 
 The shared code is in `CleanSocial/`; each app's site and icon are in `Apps/`.
 
+No icons are included. To add one, save a 1024x1024 PNG as
+`Apps/<name>/Assets.xcassets/AppIcon.appiconset/icon.png` (git ignores it).
+
 ## When something gets through
 The sites change often. The filtering lives in `CleanSocial/filter.js`.
 
@@ -31,3 +39,6 @@ The sites change often. The filtering lives in `CleanSocial/filter.js`.
 `about:debugging` > This Firefox > Load Temporary Add-on and pick `extension/manifest.json`.
 After editing the filter, run the script again and click Reload there. Temporary add-ons are
 removed when Firefox quits.
+
+## License
+[PolyForm Noncommercial 1.0.0](LICENSE.md): use, change and share it freely, but not commercially.

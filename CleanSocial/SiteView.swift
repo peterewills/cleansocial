@@ -12,7 +12,15 @@ struct SiteView: UIViewRepresentable {
         config.allowsInlineMediaPlayback = true
 
         let url = Bundle.main.url(forResource: "filter", withExtension: "js")!
+        var lists: [String: String] = [:]
+        for name in ["instagram", "marketplace"] { // absent in a fresh clone
+            if let file = Bundle.main.url(forResource: "blocked-\(name)", withExtension: "txt") {
+                lists[name] = try? String(contentsOf: file, encoding: .utf8)
+            }
+        }
+        let json = String(decoding: try! JSONEncoder().encode(lists), as: UTF8.self)
         let source = try! String(contentsOf: url, encoding: .utf8)
+            .replacingOccurrences(of: "/*LISTS*/{}", with: json)
         config.userContentController.addUserScript(
             WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 

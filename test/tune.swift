@@ -33,7 +33,13 @@ var windows: [NSWindow] = []
 for (i, (name, home)) in [("facebook", desktop ? "https://www.facebook.com/" : "https://m.facebook.com/"), ("instagram", "https://www.instagram.com/"), ("youtube", desktop ? "https://www.youtube.com/" : "https://m.youtube.com/")].enumerated() {
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .default()
+    var lists: [String: String] = [:]
+    for list in ["instagram", "marketplace"] {
+        lists[list] = try? String(contentsOfFile: "CleanSocial/blocked-\(list).txt", encoding: .utf8)
+    }
+    let json = String(decoding: try! JSONEncoder().encode(lists), as: UTF8.self)
     let source = try! String(contentsOfFile: "CleanSocial/filter.js", encoding: .utf8)
+        .replacingOccurrences(of: "/*LISTS*/{}", with: json)
     config.userContentController.addUserScript(
         WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     // Optional extra script for investigating a site: <command-dir>/<site>.probe.js

@@ -8,12 +8,15 @@
     : /(^|\.)facebook\.com$/.test(host) ? 'facebook' : null;
   if (!site) return;
 
-  // ---------- EDIT ME: Marketplace listings with these words in the title are hidden ----------
-  // Whole words only.
-  const MARKETPLACE_BLOCKED = /(?!)/;
-
-  // ---------- EDIT ME: Instagram usernames to hide from the feed, and whose profiles won't open ----------
-  const INSTAGRAM_BLOCKED = [];
+  // ---------- Personal block lists ----------
+  // Kept in the git-ignored blocked-*.txt files; whatever loads this script fills them in here.
+  const LISTS = /*LISTS*/{};
+  const list = (name) => (LISTS[name] || '').split('\n')
+    .map((line) => line.replace(/#.*/, '').trim().toLowerCase()).filter(Boolean);
+  const words = list('marketplace').map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  // Whole words only, so "car" would leave "carpet" alone. An empty list matches nothing.
+  const MARKETPLACE_BLOCKED = words.length ? new RegExp(`\\b(${words.join('|')})\\b`, 'i') : /(?!)/;
+  const INSTAGRAM_BLOCKED = list('instagram');
 
   // www.facebook.com on a computer is a different page from the phone's.
   const desktopFB = site === 'facebook' && host === 'www.facebook.com' && !/Mobile/.test(navigator.userAgent);
@@ -94,7 +97,7 @@
     // Videos from accounts you follow stay: Instagram types nearly every video as a reel.
     // Unfollowed reels arrive as explore_story, and the Reels feed itself is blocked.
     const isBlockedAccount = (media) => [media?.user, ...(media?.coauthor_producers || [])]
-      .some((user) => INSTAGRAM_BLOCKED.includes(user?.username));
+      .some((user) => INSTAGRAM_BLOCKED.includes(user?.username?.toLowerCase()));
     const wanted = ({ node }) => !isBlockedAccount(node?.media) && !isAI(node?.media) && !node?.ad && !node?.explore_story && !node?.suggested_users;
     const prune = (obj, depth) => {
       if (!obj || typeof obj !== 'object' || depth > 14) return;

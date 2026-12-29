@@ -3,3 +3,5 @@ xcuserdata/
 *.ipa
 build/
 extension/filter.js
+CleanSocial/blocked-*.txt
+Apps/*/Assets.xcassets/AppIcon.appiconset/icon.png
